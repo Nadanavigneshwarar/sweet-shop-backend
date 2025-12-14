@@ -26,7 +26,8 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
     }
 
-    public AuthResponse register(RegisterRequest request) {
+    // ---------------- USER REGISTRATION ----------------
+    public AuthResponse registerUser(RegisterRequest request) {
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new RuntimeException("Email already exists");
@@ -36,16 +37,36 @@ public class AuthService {
                 request.getName(),
                 request.getEmail(),
                 passwordEncoder.encode(request.getPassword()),
-                Role.USER // default role
+                Role.USER
         );
 
         userRepository.save(user);
 
         String token = jwtService.generateToken(user.getEmail());
-
         return new AuthResponse(token);
     }
 
+    // ---------------- ADMIN REGISTRATION ----------------
+    public AuthResponse registerAdmin(RegisterRequest request) {
+
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new RuntimeException("Email already exists");
+        }
+
+        User admin = new User(
+                request.getName(),
+                request.getEmail(),
+                passwordEncoder.encode(request.getPassword()),
+                Role.ADMIN
+        );
+
+        userRepository.save(admin);
+
+        String token = jwtService.generateToken(admin.getEmail());
+        return new AuthResponse(token);
+    }
+
+    // ---------------- LOGIN ----------------
     public AuthResponse login(LoginRequest request) {
 
         authenticationManager.authenticate(
@@ -59,7 +80,6 @@ public class AuthService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         String token = jwtService.generateToken(user.getEmail());
-
         return new AuthResponse(token);
     }
 }
