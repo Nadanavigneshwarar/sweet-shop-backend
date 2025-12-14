@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@PreAuthorize("isAuthenticated()")
 @RestController
 @RequestMapping("/api/sweets")
 public class SweetController {
@@ -18,20 +19,22 @@ public class SweetController {
         this.sweetService = sweetService;
     }
 
-    // ADD SWEET (Admin only)
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    // ADD SWEET (USER + ADMIN)
+    @PreAuthorize("hasAnyAuthority('ROLE_USER','ROLE_ADMIN')")
     @PostMapping
     public Sweet addSweet(@RequestBody Sweet sweet) {
         return sweetService.addSweet(sweet);
     }
 
-    // GET ALL SWEETS
+    // GET ALL SWEETS (USER + ADMIN)
+    @PreAuthorize("hasAnyAuthority('ROLE_USER','ROLE_ADMIN')")
     @GetMapping
     public ResponseEntity<List<Sweet>> getAll() {
         return ResponseEntity.ok(sweetService.getAllSweets());
     }
 
-    // SEARCH SWEETS
+    // SEARCH SWEETS (USER + ADMIN)
+    @PreAuthorize("hasAnyAuthority('ROLE_USER','ROLE_ADMIN')")
     @GetMapping("/search")
     public ResponseEntity<List<Sweet>> search(
             @RequestParam(required = false) String name,
@@ -42,7 +45,7 @@ public class SweetController {
         return ResponseEntity.ok(sweetService.search(name, category, minPrice, maxPrice));
     }
 
-    // UPDATE SWEET
+    // UPDATE SWEET (ADMIN ONLY)
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<Sweet> update(@PathVariable Long id, @RequestBody Sweet sweet) {
@@ -52,12 +55,13 @@ public class SweetController {
     // DELETE SWEET (ADMIN ONLY)
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
+    public ResponseEntity<String> delete(@PathVariable Long id) {
         sweetService.deleteSweet(id);
         return ResponseEntity.ok("Sweet deleted");
     }
 
-    // PURCHASE SWEET
+    // PURCHASE SWEET (USER + ADMIN)
+    @PreAuthorize("hasAnyAuthority('ROLE_USER','ROLE_ADMIN')")
     @PostMapping("/{id}/purchase")
     public ResponseEntity<Sweet> purchase(@PathVariable Long id) {
         return ResponseEntity.ok(sweetService.purchaseSweet(id));
@@ -66,7 +70,10 @@ public class SweetController {
     // RESTOCK SWEET (ADMIN ONLY)
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/restock")
-    public ResponseEntity<Sweet> restock(@PathVariable Long id, @RequestParam int amount) {
+    public ResponseEntity<Sweet> restock(
+            @PathVariable Long id,
+            @RequestParam int amount
+    ) {
         return ResponseEntity.ok(sweetService.restockSweet(id, amount));
     }
 }
